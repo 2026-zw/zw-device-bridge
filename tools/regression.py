@@ -23,6 +23,7 @@ class Runner:
         self.directory = directory
         self.mac = mac
         self.elf = elf
+        self.interrupt_command = "cancel"
 
     def status(self):
         status = self.console.request("status")
@@ -55,7 +56,7 @@ class Runner:
             before = self.status()
             if before.get("turn") != turn or before["state"] != "speaking" or before["tts_stop"]:
                 raise RuntimeError("speech ended before cancellation")
-            self.console.request("cancel", turn=turn)
+            self.console.request(self.interrupt_command, turn=turn)
             closed = True
             after = self.wait(idle, 8, "device did not recover after cancellation")
             image = self.screen(name + "-speaking", capture)
@@ -187,6 +188,32 @@ def main():
             runner = Runner(smoke.Console(port, log), args.out, args.mac, args.elf_sha)
             runner.console.request("ping")
             report["initial_status"] = runner.status()
+            try:
+                commands = runner.console.request("capabilities")["commands"]
+            except RuntimeError as error:
+                if str(error) not in ("capabilities: unknown_command", "capabilities: unsupported"):
+                    raise
+            else:
+                report["commands"] = commands
+                if "interrupt" in commands:
+                    runner.interrupt_command = "interrupt"
+                required_by_action = {
+                    "key": {"key"},
+                    "screen": {"screen", "screen_chunk", "screen_release"},
+                    "chat": {"chat", "close", "cancel"},
+                    "interrupt": {"chat", "cancel", "screen", "screen_chunk", "screen_release"},
+                }
+                required = set()
+                for case in plan["cases"]:
+                    for step in case["steps"]:
+                        required.update(required_by_action.get(step["action"], set()))
+                        if step["action"] == "wait" and step.get("unlock"):
+                            required.add("key")
+                if args.prepare_key:
+                    required.add("key")
+                missing = required.difference(commands)
+                if missing:
+                    raise RuntimeError(f"scenario requires unavailable commands: {', '.join(sorted(missing))}")
             runner.recover()
             if args.prepare_key:
                 runner.console.request("key", key=args.prepare_key)

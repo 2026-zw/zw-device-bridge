@@ -2,7 +2,9 @@
 
 给 ESP32 真机和 Agent 共用的 USB 调试组件。固件通过 USB Serial/JTAG 提供结构化请求和回包，电脑端通过同一条连接读取运行日志、发命令和保存验证证据。
 
-[下载 v0.1.0](https://github.com/Lukazan001/zw-device-bridge/releases/tag/v0.1.0) · [开发者指南](docs/developer.zh-CN.md) · [Agent 接入说明](AGENTS.md)
+[版本下载](https://github.com/2026-zw/zw-device-bridge/releases) · [开发者指南](docs/developer.zh-CN.md) · [Agent 接入说明](AGENTS.md)
+
+`zw_bridge::StartDevice()` 提供设备身份、内存、能力查询和命令分派。ESP-IDF 工程注册自身的状态、按键、截图和对话回调，就能复用截图分块、对话轮次管理和电脑端回归工具。回归开始前会用 `capabilities` 检查设备具备所需命令。
 
 ## 接入后能看到什么
 

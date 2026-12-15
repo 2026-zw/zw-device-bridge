@@ -23,13 +23,15 @@ python tools/zwbridge.py --port COMx --mac AA:BB:CC:DD:EE:FF status
 ## 在现有 ESP-IDF 工程接入
 
 1. 把 `components/zw_device_bridge` 放入工程对应的 `components` 或 `EXTRA_COMPONENT_DIRS`。调用组件在 `idf_component_register()` 中声明 `PRIV_REQUIRES zw_device_bridge`。
-2. 创建调试构建配置，启用 `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y` 和 `CONFIG_ZW_DEVICE_BRIDGE=y`。确认现有 REPL、证书配置和调试命令共用一个输入分派，避免两个任务读同一 USB 输入。
-3. 在网络、屏幕和产品状态机准备后调用 `zw_bridge_start(handler, context)`。回调在串口读任务执行。复制参数后投递到产品任务或 UI 任务，再调用 `zw_bridge_reply()`。回调参数只在本次调用内有效。把按键、屏幕、对话各自接到原有入口。
-4. 先接 `status`。返回版本、ELF 指纹、真实状态和当前页面，可附带内部堆、最大连续块、PSRAM 和设备时钟。按键沿用设备短按/长按事件定义。保留一轮对话和一次截图的独立标识。
-5. 按需接 `screen`。LVGL 从最终合成或 LCD 提交处按需抓帧，在设备端编码并分块回传。GSP 在同一个 LCD 提交边界抓帧。用 `screen_release` 和闲置超时回收缓存。
-6. 接文字问答时复用原有建连、真实服务和播放队列。设备自己的状态至少能区分已建会话、收到文字、收到音频、TTS 结束和播放排空。在真实音频输出处记录首个非静音 TTS PCM 的时间。给每轮安排超时清理。
+2. 在调试构建中启用 `CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y`、`CONFIG_ZW_DEVICE_BRIDGE=y` 和 `CONFIG_ZW_BRIDGE_DEVICE_ADAPTER=y`。让现有 REPL、配置命令和调试命令共用一个 USB 输入分派。
+3. 包含 `zw_bridge_device.h`，填充 `zw_bridge::Device` 并调用 `zw_bridge::StartDevice()`。让 `schedule` 把任务依次投到产品任务，例如 Gen5 的 `Application::Schedule()`。产品状态和 UI 操作应在其所属任务执行。
+4. 通过 `status` 回调填写产品状态和页面。身份、ELF 指纹、内存、PSRAM 和设备时钟由公共适配器提供。可用 `audio_status` 回调补充独立播放状态。按键回调沿用设备原来的事件。
+5. `screen` 回调返回 JPEG 数据、页面和尺寸。LVGL 可以复用已有的截图函数，GSP 可以从 LCD 提交边界按需抓帧。公共适配器管理截图标识和分块传输，电脑工具读完会调用 `screen_release`。
+6. `chat`、`chat_active` 和 `finish_chat` 接到产品已有的建连、播放和清理入口。把会话、文本、音频下行、TTS 结束、播放排空写到状态。产品在实际音频输出处记录首个非静音 TTS PCM 的时间，并处理业务超时。
 
-项目可以按需实现各命令。可选命令收到 `unsupported` 时，电脑端可从能力清单里移除该功能。完整字段见 [Agent 接入说明](../AGENTS.md)。
+协议允许最多 256 个 UTF-8 字节。用产品对话入口实际接受的短句作为固定问句。MZ42 的吉米兔 `detect` 入口对问句长度有限制，回归使用“请用一句话介绍你自己。”。
+
+用 `CONFIG_ZW_BRIDGE_KEY`、`CONFIG_ZW_BRIDGE_SCREEN` 和 `CONFIG_ZW_BRIDGE_CHAT` 选择命令。电脑端用 `capabilities` 读取已启用且有回调的命令。可选的 `CONFIG_ZW_BRIDGE_REBOOT` 默认关闭，启用后请求同时需要 `"confirm": true`。已有 C 接入也可以继续通过 `zw_bridge_start(handler, context)` 使用底层 USB 传输。完整字段见 [Agent 接入说明](../AGENTS.md)。
 
 正式构建保持 `CONFIG_ZW_DEVICE_BRIDGE=n`，此时不会启动读任务。已启用固件可调用 `zw_bridge_set_enabled(false)` 暂停接收，恢复用 `true`。运行时暂停会保留已分配的任务和缓冲区。日志和截图可以通过同一个串口读取，截图应按需触发。
 

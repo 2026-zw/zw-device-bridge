@@ -8,4 +8,31 @@ config ZW_DEVICE_BRIDGE
         Enable test commands over the native USB Serial/JTAG port.
         Leave disabled for release firmware.
 
+config ZW_BRIDGE_DEVICE_ADAPTER
+    bool "Build common device commands"
+    depends on ZW_DEVICE_BRIDGE
+    default n
+    help
+        Register product callbacks for status, navigation, capture and chat.
+
+if ZW_BRIDGE_DEVICE_ADAPTER
+
+config ZW_BRIDGE_KEY
+    bool "Allow key injection"
+    default y
+
+config ZW_BRIDGE_SCREEN
+    bool "Allow screenshot capture"
+    default y
+
+config ZW_BRIDGE_CHAT
+    bool "Allow text chat and cancellation"
+    default y
+
+config ZW_BRIDGE_REBOOT
+    bool "Allow confirmed software restart"
+    default n
+
+endif
+
 endmenu

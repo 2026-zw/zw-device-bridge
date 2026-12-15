@@ -20,13 +20,18 @@ UTF-8，换行分帧。在同一串口中，协议行用 `@ZW:` 前缀，普通�
 | 命令 | 参数与证据 |
 | --- | --- |
 | `ping` | 验证传输层。由组件实现。 |
+| `capabilities` | 返回 `protocol_version` 和 `commands`。先检查计划所需能力。 |
 | `status` | `mac`、`elf_sha`、`state`、`page`、`version`。可附加 `internal_free`、`internal_largest`、`psram_free`、`sample_ms` 和能力信息。 |
+| `memory` | 读取相同的内存和采样时钟字段。 |
+| `audio_status` | 可选。由产品报告播放队列和音频输出状态。 |
 | `key` | `key` 为项目支持的按键名。USB 示例支持 `increment`。 |
 | `screen` | 回包 `id` 即截图标识。字段 `size`、`chunk_size`、`width`、`height`、`page`。 |
 | `screen_chunk` | `capture` 为截图标识，`offset` 为字节偏移。回包 `data` 为十六进制，只按有效字节长度拼接。 |
 | `screen_release` | `capture` 指定要释放的截图。完成或失败后都调用。参考工具限制单帧 96 KiB、块长 384 字节。 |
 | `chat` | `text` 为不超过 256 UTF-8 字节的测试问题，命令 ID 用作 `turn`。 |
 | `close` / `cancel` | `turn` 必须匹配被关闭或取消的对话。 |
+| `interrupt` | 与 `cancel` 采用相同参数，供正在播报的轮次使用。 |
+| `reboot` | 可选。核对目标和操作授权后才发送 `confirm: true`。收到确认回包后重新识别串口和固件。 |
 
 可选命令依赖项目适配层。设备报告 `pending` 表示未接收该命令，等待后可再送。设备报告 `unsupported` 时记录该能力缺失。设备报告 `disabled` 时测试入口已被本地暂停。
 

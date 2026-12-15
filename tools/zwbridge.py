@@ -37,7 +37,9 @@ class Console:
         line = encoded + b"\n"
         self.port.write(line)
         deadline = time.monotonic() + timeout
-        read_retry_at = time.monotonic() + timeout / 2 if command in ("status", "screen_chunk") else None
+        read_retry_at = time.monotonic() + timeout / 2 if command in (
+            "status", "capabilities", "memory", "audio_status", "screen_chunk"
+        ) else None
         while time.monotonic() < deadline:
             if read_retry_at is not None and time.monotonic() >= read_retry_at:
                 # Diagnostics can interleave with a reply on USB. Repeating a
@@ -165,13 +167,18 @@ def main():
     parser.add_argument("--log", type=Path)
     parser.add_argument("--mac", help="Expected Wi-Fi station MAC for status or chat")
     parser.add_argument("--elf-sha", help="Expected ELF SHA-256 prefix as returned by the firmware status")
-    parser.add_argument("action", choices=("ping", "status", "chat", "screen", "key"))
+    parser.add_argument("action", choices=(
+        "ping", "status", "capabilities", "memory", "audio_status", "chat", "screen", "key", "reboot"
+    ))
     parser.add_argument("--text", default="请用一句话介绍你自己。")
     parser.add_argument("--out", type=Path, help="Destination JPEG for screen")
     parser.add_argument("--key", help="Physical page key for key")
+    parser.add_argument("--confirm", action="store_true", help="Confirm the software restart")
     args = parser.parse_args()
-    if args.action in ("chat", "key") and not args.mac:
+    if args.action in ("chat", "key", "reboot") and not args.mac:
         parser.error("--mac is required for writes")
+    if args.action == "reboot" and not args.confirm:
+        parser.error("--confirm is required for reboot")
     if args.elf_sha and not re.fullmatch(r"[0-9a-fA-F]{8,16}", args.elf_sha):
         parser.error("--elf-sha requires 8–16 hex digits matching the firmware status length")
     if args.action == "ping" and (args.mac or args.elf_sha):
@@ -190,7 +197,7 @@ def main():
             port.open()
             stack.callback(port.close)
             console = Console(port, log)
-            if args.action in ("chat", "screen", "key"):
+            if args.action in ("chat", "screen", "key", "memory", "capabilities", "audio_status", "reboot"):
                 status = console.request("status")
                 verify_target(status, args.mac, args.elf_sha)
                 if args.action == "chat":
@@ -198,8 +205,12 @@ def main():
                     result["initial"] = status
                 elif args.action == "screen":
                     result = read_screenshot(console, console.request("screen", timeout=12), args.out)
-                else:
+                elif args.action == "key":
                     result = console.request("key", key=args.key)
+                elif args.action == "reboot":
+                    result = console.request("reboot", confirm=True)
+                else:
+                    result = console.request(args.action)
             else:
                 result = console.request(args.action)
                 verify_target(result, args.mac, args.elf_sha)
