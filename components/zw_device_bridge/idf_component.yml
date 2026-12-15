@@ -1,0 +1,9 @@
+description: USB Serial/JTAG transport for Zw Device Bridge
+version: 0.1.0
+dependencies:
+  idf: ">=5.5"
+  espressif/cjson:
+    version: "^1.7.19"
+    public: true
+    rules:
+      - if: idf_version >= "6.0.0"

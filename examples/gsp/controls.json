@@ -1,0 +1,42 @@
+{
+  "screen": "controls",
+  "w": 296,
+  "h": 240,
+  "screen_bg": "#102030",
+  "font": "DejaVuSans.ttf",
+  "default_font_size": 18,
+  "objects": [
+    {
+      "type": "label",
+      "name": "title",
+      "parent": -1,
+      "x": 24,
+      "y": 30,
+      "w": 248,
+      "h": 28,
+      "text": "Device controls",
+      "fg_color": "#FFFFFF"
+    },
+    {
+      "type": "label",
+      "name": "display_label",
+      "parent": -1,
+      "x": 24,
+      "y": 104,
+      "w": 160,
+      "h": 28,
+      "text": "Display",
+      "fg_color": "#D4E2EB"
+    },
+    {
+      "type": "toggle",
+      "name": "display_switch",
+      "callback": "display_changed",
+      "parent": -1,
+      "x": 216,
+      "y": 101,
+      "w": 56,
+      "h": 32
+    }
+  ]
+}

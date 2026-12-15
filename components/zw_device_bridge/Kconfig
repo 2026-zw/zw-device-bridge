@@ -1,0 +1,11 @@
+menu "Zw Device Bridge"
+
+config ZW_DEVICE_BRIDGE
+    bool "Enable the USB test bridge"
+    depends on SOC_USB_SERIAL_JTAG_SUPPORTED
+    default n
+    help
+        Enable test commands over the native USB Serial/JTAG port.
+        Leave disabled for release firmware.
+
+endmenu

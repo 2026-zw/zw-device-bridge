@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+/out/
+**/build/
+**/managed_components/
+**/sdkconfig
+**/sdkconfig.old
+**/dependencies.lock
+*.serial.log

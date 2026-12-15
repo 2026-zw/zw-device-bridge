@@ -1,0 +1,14 @@
+{
+  "cooldown_seconds": 0.2,
+  "cases": [
+    {
+      "name": "increment",
+      "repeat": 3,
+      "steps": [
+        {"action": "wait", "page": "usb_demo"},
+        {"action": "key", "key": "increment", "settle": 0.1},
+        {"action": "wait", "page": "usb_demo"}
+      ]
+    }
+  ]
+}
