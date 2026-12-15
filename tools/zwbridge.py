@@ -114,7 +114,17 @@ def run_chat(console, text):
                     elapsed_ms.setdefault(label, round((time.monotonic() - started) * 1000))
             stage = next((label for label, seen in checks.items() if not seen), "cleanup")
             if stage == "cleanup":
-                console.request("close", turn=turn)
+                try:
+                    console.request("close", turn=turn)
+                except RuntimeError as error:
+                    if str(error) != "close: playback_busy":
+                        raise
+                    # The device rejected this close before changing the turn.
+                    # Recheck the same turn once playback has drained again.
+                    result["close_busy_retries"] = result.get("close_busy_retries", 0) + 1
+                    elapsed_ms.pop("playback_drained", None)
+                    time.sleep(0.4)
+                    continue
                 final = console.request("status")
                 result["final"] = final
                 if final.get("state") != "idle" or final.get("channel_open") or final.get("turn"):
